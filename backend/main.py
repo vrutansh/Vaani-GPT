@@ -42,12 +42,10 @@ app = FastAPI(
 # ----------------------------------
 
 origins = [
-    origin.strip()
-    for origin in os.getenv(
-        "FRONTEND_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    if origin.strip()
+    "https://vaani-gpt.vercel.app",
+    "https://vaani-gpt-frontend.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
 ]
 
 app.add_middleware(
