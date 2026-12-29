@@ -1,0 +1,820 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vaani | Literary Language Model</title>
+
+    <style>
+        /* ========================================
+           1. Global Styles
+        ======================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f8f6f0;
+            color: #34332e;
+            font: 14px system-ui, sans-serif;
+        }
+
+        button,
+        textarea,
+        input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid #d9d5ca;
+            background: transparent;
+            color: inherit;
+            border-radius: 9px;
+            padding: 10px;
+            text-align: left;
+        }
+
+        button:hover {
+            background: #e7e2d7;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        small,
+        .muted {
+            color: #77746b;
+            font-size: 12px;
+        }
+
+
+        /* ========================================
+           2. Sidebar
+        ======================================== */
+
+        aside {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: 230px;
+            background: #eeece4;
+            border-right: 1px solid #e2dfd5;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .brand {
+            font: 34px Georgia;
+            letter-spacing: -2px;
+        }
+
+        .mark {
+            color: #a65d40;
+        }
+
+        #history {
+            display: grid;
+            gap: 6px;
+            overflow: auto;
+        }
+
+        #history button {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 0;
+        }
+
+        #about {
+            margin-top: auto;
+            line-height: 1.7;
+        }
+
+
+        /* ========================================
+           3. Main Layout and Header
+        ======================================== */
+
+        main {
+            margin-left: 230px;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            padding: 24px 30px;
+            align-items: center;
+        }
+
+        #status {
+            font-size: 12px;
+        }
+
+        #stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: min(700px, 92%);
+            margin: auto;
+            padding: 35px 0;
+        }
+
+
+        /* ========================================
+           4. Welcome Screen
+        ======================================== */
+
+        h1 {
+            font: normal clamp(32px, 5vw, 49px) Georgia;
+            letter-spacing: -1.7px;
+            margin: 16px 0;
+        }
+
+        #welcome {
+            text-align: center;
+        }
+
+        #welcome p {
+            color: #77746b;
+            line-height: 1.7;
+        }
+
+        .flower {
+            font-size: 58px;
+            color: #a65d40;
+        }
+
+
+        /* ========================================
+           5. Example Prompts
+        ======================================== */
+
+        .examples {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin: 30px 0;
+        }
+
+        .examples button {
+            padding: 14px;
+            background: #f4f1e9;
+        }
+
+        .examples b {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+
+        /* ========================================
+           6. Prompt Composer
+        ======================================== */
+
+        .composer {
+            width: min(700px, 92%);
+            margin: 0 auto 24px;
+            background: #fffefa;
+            border: 1px solid #d9d5ca;
+            border-radius: 17px;
+            padding: 15px;
+            box-shadow: 0 5px 24px #44332208;
+        }
+
+        textarea {
+            width: 100%;
+            resize: vertical;
+            border: 0;
+            background: transparent;
+            outline: none;
+            min-height: 85px;
+            color: inherit;
+        }
+
+        .tools {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: space-between;
+        }
+
+        .send {
+            background: #a65d40;
+            color: white;
+            border: 0;
+            padding: 10px 17px;
+        }
+
+        .send:hover {
+            background: #8e4c32;
+        }
+
+
+        /* ========================================
+           7. Generated Response
+        ======================================== */
+
+        .user {
+            align-self: flex-end;
+            background: #eeebe2;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 85%;
+            white-space: pre-wrap;
+        }
+
+        .result {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font: 18px/1.8 Georgia;
+            margin: 20px 0;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+
+        /* ========================================
+           8. Utility Styles
+        ======================================== */
+
+        .error {
+            color: #9b3829;
+            margin: 8px 0;
+        }
+
+        details {
+            font-size: 12px;
+            color: #77746b;
+        }
+
+        summary {
+            cursor: pointer;
+        }
+
+        .note {
+            text-align: center;
+            margin: 0 12px 20px;
+            color: #77746b;
+            font-size: 11px;
+        }
+
+
+        /* ========================================
+           9. Responsive Layout
+        ======================================== */
+
+        @media (max-width: 650px) {
+            aside {
+                position: static;
+                width: auto;
+                padding: 12px 16px;
+                flex-direction: row;
+                align-items: center;
+            }
+
+            aside #history,
+            aside #about,
+            aside .historylabel {
+                display: none;
+            }
+
+            main {
+                margin: 0;
+                min-height: calc(100dvh - 70px);
+            }
+
+            header {
+                padding: 15px;
+            }
+
+            #stage {
+                padding: 20px 0;
+            }
+
+            .examples {
+                grid-template-columns: 1fr;
+            }
+
+            .brand {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ========================================
+         Sidebar
+    ========================================= -->
+
+    <aside>
+        <div class="brand">
+            <span class="mark">✳</span> vaani.
+        </div>
+
+        <button id="new">
+            ＋ New reflection
+        </button>
+
+        <small class="historylabel">
+            RECENT REFLECTIONS
+        </small>
+
+        <div id="history"></div>
+
+        <details id="about">
+            <summary>About Vaani</summary>
+
+            Experimental character-level transformer trained on
+            2,987 literary records. 4 layers, 4 heads per layer,
+            32-character context. Not a verified source of quotations.
+        </details>
+    </aside>
+
+
+    <!-- ========================================
+         Main Application
+    ========================================= -->
+
+    <main>
+
+        <!-- Header -->
+
+        <header>
+            <span>
+                Vaani <small>/ experimental</small>
+            </span>
+
+            <span id="status" class="muted">
+                Checking model…
+            </span>
+        </header>
+
+
+        <!-- Welcome Screen -->
+
+        <section id="stage">
+            <div id="welcome">
+
+                <div class="flower">✳</div>
+
+                <h1>What's on your mind?</h1>
+
+                <p>
+                    Explore everyday thoughts through Hindi literature.
+                    <br>
+                    Write your situation in Hinglish.
+                </p>
+
+
+                <!-- Example Prompts -->
+
+                <div class="examples">
+
+                    <button
+                        data-seed="job search lambi chal rahi hai. Koi chhoti si rachna aur uska matlab batao."
+                    >
+                        <b>Patience</b>
+                        <small>Job search lambi chal rahi hai</small>
+                    </button>
+
+                    <button
+                        data-seed="bhai se bolchal band hai. Is situation ka sahitya ka saar kya hai?"
+                    >
+                        <b>Relationships</b>
+                        <small>Bhai se bolchal band hai</small>
+                    </button>
+
+                    <button
+                        data-seed="DSA questions solve nahi hote. Koi literary thought batao."
+                    >
+                        <b>Practice</b>
+                        <small>DSA questions solve nahi hote</small>
+                    </button>
+
+                    <button
+                        data-seed="career switch ka decision nahi ho raha. Kya is par koi doha fit hota hai?"
+                    >
+                        <b>Uncertainty</b>
+                        <small>Career switch ka decision</small>
+                    </button>
+
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Prompt Input Form -->
+
+        <form class="composer" id="form">
+
+            <textarea
+                id="prompt"
+                required
+                placeholder="Aajkal life mein..."
+                aria-label="Your situation"
+            ></textarea>
+
+            <div
+                id="error"
+                class="error"
+                role="alert"
+            ></div>
+
+            <div class="tools">
+
+                <details>
+                    <summary>Output length</summary>
+
+                    <input
+                        id="length"
+                        type="number"
+                        min="1"
+                        max="400"
+                        value="400"
+                        aria-label="New characters"
+                    >
+
+                    characters
+                </details>
+
+                <button
+                    class="send"
+                    id="send"
+                    type="submit"
+                >
+                    Generate ↑
+                </button>
+
+            </div>
+        </form>
+
+
+        <!-- Disclaimer -->
+
+        <p class="note">
+            Experimental generated text.
+            Verses and attributions may be incorrect.
+        </p>
+
+    </main>
+
+
+    <!-- ========================================
+         Application Logic
+    ========================================= -->
+
+    <script>
+
+        // ========================================
+        // 1. Configuration and Application State
+        // ========================================
+
+        const $ = (id) => document.getElementById(id);
+
+        const stage = $('stage');
+        const home = stage.innerHTML;
+
+        const API = (
+            window.VAANI_API_URL || 'http://localhost:8000'
+        ).replace(/\/$/, '');
+
+        let history = [];
+        let busy = false;
+
+
+        // ========================================
+        // 2. Load Saved Reflection History
+        // ========================================
+
+        try {
+            history = JSON.parse(
+                localStorage.getItem('vaani-history') || '[]'
+            );
+        } catch {
+            // Continue with empty history if storage is unavailable.
+        }
+
+
+        // ========================================
+        // 3. Initialize Example Prompts
+        // ========================================
+
+        function initializeExamples() {
+            const exampleButtons = document.querySelectorAll('[data-seed]');
+
+            exampleButtons.forEach((button) => {
+                button.onclick = () => {
+                    $('prompt').value = button.dataset.seed;
+                    $('prompt').focus();
+                };
+            });
+        }
+
+
+        // ========================================
+        // 4. Display Generated Reflection
+        // ========================================
+
+        function showReflection(item) {
+            stage.replaceChildren();
+
+
+            // User's original prompt
+
+            const userMessage = document.createElement('div');
+
+            userMessage.className = 'user';
+            userMessage.textContent = item.prompt;
+
+
+            // Model response label
+
+            const responseLabel = document.createElement('p');
+
+            responseLabel.className = 'muted';
+            responseLabel.textContent = '✳ VAANI · GENERATED TEXT';
+
+
+            // Generated literary response
+
+            const result = document.createElement('div');
+
+            result.className = 'result';
+            result.textContent = item.output;
+
+
+            // Response action buttons
+
+            const actions = document.createElement('div');
+
+            actions.className = 'actions';
+
+
+            // Copy response
+
+            const copyButton = document.createElement('button');
+
+            copyButton.textContent = 'Copy';
+
+            copyButton.onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText(item.output);
+
+                    copyButton.textContent = 'Copied';
+                } catch {
+                    copyButton.textContent = 'Copy unavailable';
+                }
+            };
+
+
+            // Regenerate response
+
+            const retryButton = document.createElement('button');
+
+            retryButton.textContent = 'Regenerate';
+
+            retryButton.onclick = () => {
+                $('prompt').value = item.prompt;
+                $('form').requestSubmit();
+            };
+
+
+            // Append elements to the stage
+
+            actions.append(copyButton, retryButton);
+
+            stage.append(
+                userMessage,
+                responseLabel,
+                result,
+                actions
+            );
+        }
+
+
+        // ========================================
+        // 5. Render Reflection History
+        // ========================================
+
+        function renderHistory() {
+            const historyContainer = $('history');
+
+            historyContainer.replaceChildren();
+
+            history.forEach((item) => {
+                const historyButton = document.createElement('button');
+
+                historyButton.textContent = item.prompt;
+
+                historyButton.onclick = () => {
+                    if (!busy) {
+                        showReflection(item);
+                    }
+                };
+
+                historyContainer.append(historyButton);
+            });
+        }
+
+
+        // ========================================
+        // 6. Start a New Reflection
+        // ========================================
+
+        $('new').onclick = () => {
+            if (busy) {
+                return;
+            }
+
+            stage.innerHTML = home;
+
+            initializeExamples();
+
+            $('prompt').value = '';
+            $('error').textContent = '';
+        };
+
+
+        // ========================================
+        // 7. Check Backend Model Health
+        // ========================================
+
+        async function checkModelHealth() {
+            try {
+                const response = await fetch(`${API}/health`);
+                const data = await response.json();
+
+                $('status').textContent = data.ready === true
+                    ? 'Model ready'
+                    : 'Check backend /health';
+
+            } catch {
+                $('status').textContent = 'Model offline';
+            }
+        }
+
+
+        // ========================================
+        // 8. Generate Literary Reflection
+        // ========================================
+
+        $('form').onsubmit = async (event) => {
+            event.preventDefault();
+
+            if (busy) {
+                return;
+            }
+
+            const prompt = $('prompt').value.trim();
+
+            if (!prompt) {
+                return;
+            }
+
+
+            // Format the input according to the model's training structure.
+
+            const seed = '[SITUATION]\n' + prompt + '\n[THEME]\n';
+
+
+            // Set loading state.
+
+            busy = true;
+
+            $('send').disabled = true;
+            $('send').textContent = 'Generating…';
+            $('error').textContent = '';
+
+
+            try {
+
+                // Send generation request to the backend.
+
+                const response = await fetch(`${API}/generate`, {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+                        prompt: seed,
+                        temperature: 1,
+                        max_new_tokens: Number($('length').value)
+                    })
+                });
+
+                const data = await response.json();
+
+
+                // Handle unsuccessful API responses.
+
+                if (!response.ok) {
+                    throw new Error(
+                        typeof data.detail === 'string'
+                            ? data.detail
+                            : 'Generation failed'
+                    );
+                }
+
+
+                // Support different response formats from the backend.
+
+                let output =
+                    data.continuation ??
+                    data.generated_text ??
+                    data.text;
+
+                if (typeof output !== 'string') {
+                    throw new Error('Unexpected API response');
+                }
+
+
+                // Remove the original seed if the model returns it.
+
+                if (output.startsWith(seed)) {
+                    output = output.slice(seed.length);
+                }
+
+
+                // Create and display the reflection.
+
+                const item = {
+                    prompt,
+                    output
+                };
+
+                showReflection(item);
+
+
+                // Store the latest 30 reflections.
+
+                history.unshift(item);
+                history = history.slice(0, 30);
+
+                try {
+                    localStorage.setItem(
+                        'vaani-history',
+                        JSON.stringify(history)
+                    );
+                } catch {
+                    // Continue if local storage is unavailable.
+                }
+
+
+                // Update the sidebar and clear the input.
+
+                renderHistory();
+
+                $('prompt').value = '';
+
+            } catch (error) {
+
+                // Display generation errors.
+
+                $('error').textContent = error.message;
+
+            } finally {
+
+                // Restore the original form state.
+
+                busy = false;
+
+                $('send').disabled = false;
+                $('send').textContent = 'Generate ↑';
+            }
+        };
+
+
+        // ========================================
+        // 9. Initialize Application
+        // ========================================
+
+        initializeExamples();
+        renderHistory();
+        checkModelHealth();
+
+    </script>
+
+</body>
+
+</html>
