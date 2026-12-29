@@ -274,11 +274,85 @@
             color: #77746b;
             font-size: 11px;
         }
+        .literary-response {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 16px 0 24px;
+    animation: appear 0.35s ease-out;
+}
+
+.field-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.8px;
+    color: #8c887e;
+    margin-bottom: 10px;
+}
+
+.field-content {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.reflection-theme .field-content {
+    font-family: Georgia, serif;
+    font-size: 28px;
+    text-transform: capitalize;
+    letter-spacing: -0.6px;
+}
+
+.reflection-verse {
+    padding: 24px;
+    border-left: 3px solid #a65d40;
+    background: #f1eee5;
+    border-radius: 0 12px 12px 0;
+}
+
+.reflection-verse .field-content {
+    font-family: Georgia, serif;
+    font-size: clamp(19px, 3vw, 24px);
+    line-height: 1.9;
+}
+
+.reflection-author .field-content {
+    font-family: Georgia, serif;
+    font-size: 17px;
+    font-style: italic;
+    color: #a65d40;
+}
+
+.reflection-meaning .field-content {
+    font-size: 15px;
+    line-height: 1.85;
+}
+
+.actions button {
+    border: none;
+    font-size: 12px;
+    color: #77746b;
+    padding: 8px 12px;
+}
+
+
 
 
         /* ========================================
            9. Responsive Layout
+
+
         ======================================== */
+
+        @keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 
         @media (max-width: 650px) {
             aside {
@@ -533,6 +607,80 @@
         // 4. Display Generated Reflection
         // ========================================
 
+        function createLiteraryResponse(item) {
+
+    const container = document.createElement('article');
+    container.className = 'literary-response';
+
+    const reflection = item.reflection;
+
+    if (!reflection) {
+        container.textContent = item.output;
+        return container;
+    }
+
+    function addField(label, value, className) {
+
+        if (!value) return;
+
+        const section = document.createElement('section');
+        section.className = className;
+
+        const heading = document.createElement('div');
+        heading.className = 'field-label';
+        heading.textContent = label;
+
+        const content = document.createElement('div');
+        content.className = 'field-content';
+        content.textContent = value;
+
+        section.append(heading, content);
+        container.append(section);
+    }
+
+    addField(
+        'THEME',
+        reflection.theme,
+        'reflection-theme'
+    );
+
+    addField(
+        'SAHITYA',
+        reflection.sahitya,
+        'reflection-verse'
+    );
+
+    addField(
+        'GENERATED ATTRIBUTION',
+        reflection.author,
+        'reflection-author'
+    );
+
+    addField(
+        'MEANING',
+        reflection.meaning,
+        'reflection-meaning'
+    );
+
+    if (item.complete === false) {
+
+        const warning = document.createElement('p');
+
+        warning.className = 'muted';
+        warning.textContent =
+            'The model generated an incomplete reflection.';
+
+        container.append(warning);
+    }
+
+    if (!container.children.length) {
+        container.textContent =
+            'No structured reflection was generated.';
+    }
+
+    return container;
+}
+
         function showReflection(item) {
             stage.replaceChildren();
 
@@ -555,10 +703,11 @@
 
             // Generated literary response
 
-            const result = document.createElement('div');
+            // const result = document.createElement('div');
 
-            result.className = 'result';
-            result.textContent = item.output;
+            // result.className = 'result';
+            // result.textContent = item.output;
+            const result = createLiteraryResponse(item);
 
 
             // Response action buttons
@@ -717,7 +866,7 @@
 
                     body: JSON.stringify({
                         prompt: seed,
-                        temperature: 1,
+                        temperature: 0.7,
                         max_new_tokens: Number($('length').value)
                     })
                 });
@@ -759,7 +908,10 @@
 
                 const item = {
                     prompt,
-                    output
+                    output,
+                     reflection: data.reflection ?? null,
+                    complete: data.complete,
+                    finishReason: data.finish_reason
                 };
 
                 showReflection(item);

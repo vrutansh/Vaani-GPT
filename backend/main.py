@@ -1,5 +1,6 @@
 
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -133,10 +134,72 @@ class GenerateRequest(BaseModel):
     )
 
     temperature: float = Field(
-        default=1.0,
+        default=0.7,
         ge=0.1,
         le=2.0
     )
+
+
+# ----------------------------------
+# Parse generated literary reflection
+# ----------------------------------
+
+def parse_reflection(text):
+
+    text = re.split(
+        r"\[(?:END|SITUATION)\]",
+        text,
+        maxsplit=1
+    )[0].strip()
+
+    if not text.startswith("[THEME]"):
+        text = "[THEME]\n" + text
+
+    fields = {
+        "theme": None,
+        "author": None,
+        "sahitya": None,
+        "meaning": None
+    }
+
+    pattern = (
+        r"\[(THEME|AUTHOR|SAHITYA|MEANING)\]"
+        r"\s*(.*?)(?=\[[A-Z_]+\]|$)"
+    )
+
+    matches = re.findall(
+        pattern,
+        text,
+        flags=re.DOTALL
+    )
+
+    expected_order = [
+        "theme",
+        "author",
+        "sahitya",
+        "meaning"
+    ]
+
+    last_index = -1
+
+    for key, value in matches:
+
+        key = key.lower()
+        value = value.strip()
+
+        if not value:
+            continue
+
+        current_index = expected_order.index(key)
+
+        # Stop at repeated or out-of-order fields.
+        if current_index <= last_index:
+            break
+
+        fields[key] = value
+        last_index = current_index
+
+    return fields
 
 
 # ----------------------------------
@@ -200,7 +263,7 @@ def generate(request: GenerateRequest):
         input_length = context.shape[1]
 
         # Generate using the trained model
-        with generation_lock:
+        with generation_lock, torch.inference_mode():
             output = model.generate(
                 context,
                 max_new_tokens=request.max_new_tokens,
@@ -214,12 +277,34 @@ def generate(request: GenerateRequest):
 
         generated_text = decode(generated_tokens)
 
-        # Return actual model output
+        # Extract structured literary fields
+        reflection = parse_reflection(generated_text)
+
+        # Remove subsequent generated records
+        cleaned_text = generated_text.split("[END]", 1)[0]
+        cleaned_text = cleaned_text.split("[SITUATION]", 1)[0]
+        cleaned_text = cleaned_text.strip()
+
+        # Return actual model output and structured reflection
         return {
-            "prompt": prompt,
-            "generated_text": generated_text,
-            "text": generated_text,
-            "generated_tokens": len(generated_tokens)
+             "prompt": prompt,
+             "generated_text": cleaned_text,
+             "reflection": reflection,
+             "generated_tokens": len(generated_tokens),
+             "complete": all(
+              reflection.get(key)
+              for key in ("theme", "author", "sahitya")
+             ) and "[END]" in generated_text,
+
+            "finish_reason": (
+            "stop"
+            if "[END]" in generated_text
+            else "next_record"
+            if "[SITUATION]" in generated_text
+            else "length"
+    ),
+
+    "model": "vaani-v0.1"
         }
 
     except Exception as e:
